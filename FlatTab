@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1B2D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FlatTab" />
+  <meta name="description" content="Shared grocery &amp; expense tracker for your flat." />
+  <title>FlatTab</title>
+
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22FlatTab%22%2C%22short_name%22%3A%22FlatTab%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230F1B2D%22%2C%22theme_color%22%3A%22%230F1B2D%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fplacehold.co%2F192x192%2FA8E63D%2F0F1B2D%3Ftext%3DFT%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fplacehold.co%2F512x512%2FA8E63D%2F0F1B2D%3Ftext%3DFT%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D" />
+  <link rel="apple-touch-icon" href="https://placehold.co/180x180/A8E63D/0F1B2D?text=FT" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── RESET ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0F1B2D;
+      --surface:   #162234;
+      --card:      #1C2D45;
+      --card-hi:   #233552;
+      --accent:    #A8E63D;
+      --accent-dk: #85C420;
+      --text:      #E8F0FB;
+      --text-2:    #7A92AE;
+      --text-3:    #4A6280;
+      --danger:    #FF5E5E;
+      --safe:      #2DD4BF;
+      --warn:      #FFC542;
+      --radius:    16px;
+      --radius-sm: 10px;
+      --shadow:    0 4px 24px rgba(0,0,0,0.35);
+    }
+
+    html { height: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+      padding-bottom: max(env(safe-area-inset-bottom), 32px);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ── APP SHELL ───────────────────────────────────────────────── */
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 16px 64px;
+    }
+
+    .status-bar-spacer { height: max(env(safe-area-inset-top), 16px); }
+
+    /* ── HEADER ──────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0 10px;
+    }
+
+    .app-logo { display: flex; align-items: center; gap: 9px; }
+
+    .logo-pill {
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      padding: 5px 11px;
+      border-radius: 8px;
+      user-select: none;
+    }
+
+    .app-subtitle { color: var(--text-2); font-size: 13px; }
+
+    /* live indicator */
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-3);
+      user-select: none;
+    }
+
+    .live-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+      transition: background 0.4s, box-shadow 0.4s;
+    }
+
+    .live-indicator.connected .live-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(168,230,61,0.25);
+      animation: livePulse 2s ease-in-out infinite;
+    }
+
+    .live-indicator.connected .live-label { color: var(--accent); }
+
+    @keyframes livePulse {
+      0%,100% { box-shadow: 0 0 0 3px rgba(168,230,61,0.25); }
+      50%     { box-shadow: 0 0 0 6px rgba(168,230,61,0.0);  }
+    }
+
+    /* ── DASHBOARD ───────────────────────────────────────────────── */
+    .dashboard {
+      background: linear-gradient(135deg, #1a3a5c 0%, #0d2540 100%);
+      border: 1px solid rgba(168,230,61,0.14);
+      border-radius: var(--radius);
+      padding: 22px 22px 18px;
+      margin: 10px 0 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dashboard::before {
+      content: '';
+      position: absolute;
+      top: -50px; right: -50px;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168,230,61,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .dash-eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text-3); margin-bottom: 4px;
+    }
+
+    .dash-month { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+
+    .dash-amount { display: flex; align-items: baseline; gap: 3px; margin: 2px 0 20px; line-height: 1; }
+    .dash-currency { font-size: 22px; font-weight: 600; color: var(--text-2); }
+    .dash-number { font-size: 46px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+
+    /* budget progress */
+    .budget-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+    .budget-label, .budget-val { font-size: 12px; color: var(--text-2); }
+
+    .progress-track {
+      width: 100%; height: 6px; background: rgba(255,255,255,0.07);
+      border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 99px; background: var(--accent); width: 0%;
+      transition: width 0.9s cubic-bezier(0.34,1.3,0.64,1), background 0.4s;
+    }
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.over { background: var(--danger); }
+
+    /* per-person chips */
+    .person-row { display: flex; gap: 8px; margin-top: 18px; }
+    .person-chip {
+      flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: var(--radius-sm); padding: 10px 6px; text-align: center; min-width: 0;
+    }
+    .pc-name {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--text-2); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .pc-amt { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 4px; white-space: nowrap; }
+
+    /* budget edit inline */
+    .budget-edit-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 16px;
+      padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .budget-edit-label { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-3); flex-shrink: 0; }
+    .budget-edit-input {
+      background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: var(--text); font-family: inherit; font-size: 13px;
+      padding: 7px 10px; width: 100px; outline: none; transition: border-color 0.2s; -webkit-appearance: none; appearance: none;
+    }
+    .budget-edit-input:focus { border-color: var(--accent); }
+    .btn-set-budget {
+      background: rgba(168,230,61,0.1); border: 1px solid rgba(168,230,61,0.25);
+      color: var(--accent); font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; transition: background 0.2s; white-space: nowrap;
+    }
+    .btn-set-budget:hover  { background: rgba(168,230,61,0.18); }
+    .btn-set-budget:active { background: rgba(168,230,61,0.25); }
+
+    /* ── SECTION LABEL ───────────────────────────────────────────── */
+    .section-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.11em;
+      text-transform: uppercase; color: var(--text-3); margin-bottom: 12px;
+    }
+
+    /* ── ADD EXPENSE CARD ────────────────────────────────────────── */
+    .add-card {
+      background: var(--card); border-radius: var(--radius);
+      padding: 18px 18px 20px; margin-bottom: 26px; box-shadow: var(--shadow);
+    }
+    .form-grid { display: grid; gap: 13px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-2); }
+    .field input, .field select {
+      background: var(--bg); border: 1.5px solid var(--card-hi);
+      border-radius: var(--radius-sm); color: var(--text); font-family: inherit;
+      font-size: 15px; padding: 11px 13px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none; appearance: none;
+    }
+    .field input::placeholder { color: var(--text-3); }
+    .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(168,230,61,0.13); }
+    .field select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%237A92AE' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 13px center;
+      padding-right: 36px; cursor: pointer;
+    }
+    .field select option { background: #1C2D45; color: var(--text); }
+    
+    /* Hide number stepper */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    .btn-add {
+      width: 100%; padding: 14px; background: var(--accent); color: var(--bg);
+      font-family: inherit; font-size: 15px; font-weight: 700; border: none;
+      border-radius: var(--radius-sm); cursor: pointer; transition: background 0.2s, transform 0.1s, opacity 0.2s; letter-spacing: 0.01em; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-add:hover  { background: var(--accent-dk); }
+    .btn-add:active { transform: scale(0.98); }
+    .btn-add:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* ── TOAST ───────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: max(env(safe-area-inset-bottom), 20px); left: 50%;
+      transform: translateX(-50%) translateY(16px); background: #1e3050; border: 1px solid var(--card-hi);
+      color: var(--text); padding: 11px 22px; border-radius: 99px; font-size: 14px;
+      font-weight: 500; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+      opacity: 0; pointer-events: none; z-index: 9999; transition: opacity 0.25s, transform 0.25s;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.success { border-color: rgba(168,230,61,0.45); color: var(--accent); }
+    #toast.error   { border-color: rgba(255,94,94,0.45);  color: var(--danger); }
+
+    /* ── FILTER BAR ──────────────────────────────────────────────── */
+    .filter-bar {
+      display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      background: var(--card); border: 1.5px solid var(--card-hi); color: var(--text-2);
+      font-family: inherit; font-size: 12px; font-weight: 700; padding: 7px 15px;
+      border-radius: 99px; cursor: pointer; white-space: nowrap; transition: background 0.18s, border-color 0.18s, color 0.18s; flex-shrink: 0; -webkit-tap-highlight-color: transparent;
+    }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+    /* ── HISTORY LIST ────────────────────────────────────────────── */
+    #historyList { display: flex; flex-direction: column; gap: 10px; }
+    .expense-item {
+      background: var(--card); border-radius: var(--radius); padding: 13px 14px;
+      display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); animation: slideUp 0.22s ease both;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .item-avatar {
+      width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center;
+      justify-content: center; font-size: 14px; font-weight: 800; flex-shrink: 0; letter-spacing: 0.02em;
+    }
+    .av-0 { background: rgba(168,230,61,0.14); color: var(--accent); }
+    .av-1 { background: rgba(45,212,191,0.14); color: var(--safe); }
+    .av-2 { background: rgba(255,197,66,0.14); color: var(--warn); }
+    .av-x { background: rgba(255,255,255,0.07); color: var(--text-2); }
+    .item-body { flex: 1; min-width: 0; }
+    .item-name { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-right { text-align: right; flex-shrink: 0; }
+    .item-price { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .item-delete {
+      background: none; border: none; color: var(--text-3); cursor: pointer; padding: 6px;
+      border-radius: 8px; transition: color 0.2s, background 0.2s; flex-shrink: 0; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+    }
+    .item-delete:hover  { color: var(--danger); background: rgba(255,94,94,0.1); }
+    .item-delete:active { background: rgba(255,94,94,0.18); }
+
+    /* ── MONTH DIVIDER ───────────────────────────────────────────── */
+    .month-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; }
+    .month-divider::before, .month-divider::after { content: ''; flex: 1; height: 1px; background: var(--card-hi); }
+    .month-divider-label { font-size: 10px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+
+    /* ── EMPTY STATE ─────────────────────────────────────────────── */
+    .empty-state { text-align: center; padding: 48px 20px 32px; color: var(--text-3); }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.55; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* ── SKELETON LOADING ────────────────────────────────────────── */
+    .skeleton {
+      height: 66px; border-radius: var(--radius);
+      background: linear-gradient(90deg, var(--card) 25%, var(--card-hi) 50%, var(--card) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ── CONFIRM MODAL ───────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end;
+      justify-content: center; z-index: 9998; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding-bottom: max(env(safe-area-inset-bottom), 16px);
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-sheet {
+      background: var(--card); border-radius: 20px 20px 16px 16px; padding: 24px 22px 20px;
+      width: 100%; max-width: 480px; transform: translateY(24px); transition: transform 0.25s cubic-bezier(0.34,1.3,0.64,1); margin: 0 8px;
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+    .modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .modal-body { font-size: 14px; color: var(--text-2); margin-bottom: 20px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-modal {
+      flex: 1; padding: 13px; border-radius: var(--radius-sm); font-family: inherit; font-size: 14px;
+      font-weight: 700; cursor: pointer; border: none; transition: opacity 0.15s; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-modal:active { opacity: 0.8; }
+    .btn-cancel  { background: var(--card-hi); color: var(--text-2); }
+    .btn-confirm { background: var(--danger); color: #fff; }
+
+    /* ── ERROR BANNER ────────────────────────────────────────────── */
+    .error-banner {
+      background: rgba(255,94,94,0.1); border: 1px solid rgba(255,94,94,0.3); border-radius: var(--radius-sm);
+      color: var(--danger); font-size: 13px; padding: 11px 14px; margin-bottom: 16px; display: none; line-height: 1.5;
+    }
+    .error-banner.visible { display: block; }
+
+    @media (max-width: 380px) {
+      .dash-number { font-size: 38px; }
+      .form-row    { grid-template-columns: 1fr; }
+      .pc-amt      { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="status-bar-spacer"></div>
+
+<div id="app">
+
+  <header>
+    <div class="app-logo">
+      <div class="logo-pill">FlatTab</div>
+      <span class="app-subtitle">Flat Expenses</span>
+    </div>
+    <div class="live-indicator" id="liveIndicator">
+      <div class="live-dot"></div>
+      <span class="live-label">Offline</span>
+    </div>
+  </header>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="dashboard">
+    <div class="dash-eyebrow">Total Spent</div>
+    <div class="dash-month" id="dashMonth">Loading…</div>
+    <div class="dash-amount">
+      <span class="dash-currency">Tk </span>
+      <span class="dash-number" id="dashTotal">0</span>
+    </div>
+
+    <div class="budget-row">
+      <span class="budget-label">Monthly Budget Limit</span>
+      <span class="budget-val" id="budgetLimitVal">Tk 50000</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="budgetProgress"></div>
+    </div>
+
+    <div class="person-row">
+      <div class="person-chip">
+        <div class="pc-name">Safayet</div>
+        <div class="pc-amt" id="pcAmt1">Tk 0</div>
+      </div>
+      <div class="person-chip">
+        <div class="pc-name">Roommate 2</div>
+        <div class="pc-amt" id="pcAmt2">Tk 0</div>
+      </div>
+      <div class="person-chip">
+        <div class="pc-name">Roommate 3</div>
+        <div class="pc-amt" id="pcAmt3">Tk 0</div>
+      </div>
+    </div>
+
+    <div class="budget-edit-row">
+      <div class="budget-edit-label">Set Budget:</div>
+      <input type="number" id="budgetInput" class="budget-edit-input" placeholder="e.g. 50000">
+      <button class="btn-set-budget" id="btnUpdateBudget">Update</button>
+    </div>
+  </div>
+
+  <div class="section-title">Log Expense</div>
+  <div class="add-card">
+    <div class="form-grid">
+      <div class="field">
+        <label for="inputWho">Purchaser</label>
+        <select id="inputWho">
+          <option value="Safayet">Safayet</option>
+          <option value="Roommate 2">Roommate 2</option>
+          <option value="Roommate 3">Roommate 3</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="inputItem">Item Name</label>
+          <input type="text" id="inputItem" placeholder="e.g. Electricity, Eggs..." autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="inputCost">Cost (Tk)</label>
+          <input type="number" id="inputCost" placeholder="100" autocomplete="off" min="0">
+        </div>
+      </div>
+      <button class="btn-add" id="btnAdd">Add Expense</button>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-btn active" data-filter="All">All Expenses</button>
+    <button class="filter-btn" data-filter="Safayet">Safayet</button>
+    <button class="filter-btn" data-filter="Roommate 2">Roommate 2</button>
+    <button class="filter-btn" data-filter="Roommate 3">Roommate 3</button>
+  </div>
+
+  <div class="section-title">History</div>
+  <div id="historyList">
+    <div class="skeleton"></div>
+    <div class="ske
